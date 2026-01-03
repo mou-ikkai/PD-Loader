@@ -13,6 +13,7 @@
 #include "Input/DirectInput/Ds4/DualShock4.h"
 #include "Input/DirectInput/GenericUsb/GenericUsbInput.h"
 #include "Input/Divaller/Divaller.h"
+#include "Input/DivaPro/DivaPro.h"
 #include "Components/ComponentsManager.h"
 #include <tchar.h>
 #include <GL/freeglut.h>
@@ -88,6 +89,12 @@ namespace TLAC
 				if (Input::Divaller::TryInitializeInstance())
 					printf("[TLAC] UpdateTick(): Divaller connected and initialized\n");
 			}
+
+			if (!Input::DivaPro::InstanceInitialized())
+			{
+				if (Input::DivaPro::TryInitializeInstance())
+					printf("[TLAC] UpdateTick(): Diva Pro connected and initialized\n");
+			}
 		}
 
 		ComponentsManager.Update();
@@ -128,6 +135,15 @@ namespace TLAC
 				}
 			}
 
+			if (Input::DivaPro::GetInstance() != nullptr)
+			{
+				if (!Input::DivaPro::GetInstance()->PollInput())
+				{
+					Input::DivaPro::DeleteInstance();
+					printf("[TLAC] UpdateTick(): Diva Pro connection lost\n");
+				}
+			}
+
 			ComponentsManager.UpdateInput();
 		}
 
@@ -163,6 +179,15 @@ namespace TLAC
 				{
 					Input::Divaller::DeleteInstance();
 					printf("[TLAC] UpdateTick(): Divaller connection lost\n");
+				}
+			}
+
+			if (Input::DivaPro::GetInstance() != nullptr)
+			{
+				if (!Input::DivaPro::GetInstance()->PollInput())
+				{
+					Input::DivaPro::DeleteInstance();
+					printf("[TLAC] UpdateTick(): Diva Pro connection lost\n");
 				}
 			}
 		}
@@ -411,7 +436,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD  ul_reason_for_call, LPVOID lpReser
 	case DLL_PROCESS_ATTACH:
 
 		// Are you a dev and want to debug? Want to always be able to watch the console upon game initialization? Comment this.
-		ShowWindow(consoleHandle, SW_HIDE);
+		//ShowWindow(consoleHandle, SW_HIDE);
 
 		printf("[TLAC] DllMain(): Installing hooks...\n");
 

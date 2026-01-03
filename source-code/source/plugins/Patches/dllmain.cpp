@@ -79,35 +79,35 @@ void ApplyPatches() {
 	pa->ApplyPatches();
 	printf("[Patches] Patches applied\n");
 
-	if (nCustomPatches)
-	{
-		std::cout << "[Patches] Reading custom patches...\n";
-		try {
-			for (std::filesystem::path p : std::filesystem::directory_iterator("../patches"))
-			{
-				if (std::filesystem::path(p).filename().string()._Starts_with("._")) continue; // exclude macOS metadata
+	//if (nCustomPatches)
+	//{
+	//	std::cout << "[Patches] Reading custom patches...\n";
+	//	try {
+	//		for (std::filesystem::path p : std::filesystem::directory_iterator("../patches"))
+	//		{
+	//			if (std::filesystem::path(p).filename().string()._Starts_with("._")) continue; // exclude macOS metadata
 
-				std::string extension = std::filesystem::path(p).extension().string();
-				if ((extension == ".p" || extension == ".P" || extension == ".p2" || extension == ".P2") &&
-					GetPrivateProfileIntW(L"plugins", std::filesystem::path(p).filename().c_str(), TRUE, CONFIG_FILE))
-				{
-					std::cout << "[Patches] Reading custom patch file: " << std::filesystem::path(p).filename().string() << std::endl;
-					ApplyCustomPatches(std::filesystem::path(p).wstring());
-				}
-				else std::cout << "[Patches] Skipping disabled patch file: " << std::filesystem::path(p).filename().string() << std::endl;
-			}
-		}
-		catch (const std::filesystem::filesystem_error &e) {
-			std::cout << "[Patches] File system error " << e.what() << " " << e.path1() << " " << e.path2() << " " << e.code() << std::endl;
-		}
+	//			std::string extension = std::filesystem::path(p).extension().string();
+	//			if ((extension == ".p" || extension == ".P" || extension == ".p2" || extension == ".P2") &&
+	//				GetPrivateProfileIntW(L"plugins", std::filesystem::path(p).filename().c_str(), TRUE, CONFIG_FILE))
+	//			{
+	//				std::cout << "[Patches] Reading custom patch file: " << std::filesystem::path(p).filename().string() << std::endl;
+	//				ApplyCustomPatches(std::filesystem::path(p).wstring());
+	//			}
+	//			else std::cout << "[Patches] Skipping disabled patch file: " << std::filesystem::path(p).filename().string() << std::endl;
+	//		}
+	//	}
+	//	catch (const std::filesystem::filesystem_error &e) {
+	//		std::cout << "[Patches] File system error " << e.what() << " " << e.path1() << " " << e.path2() << " " << e.code() << std::endl;
+	//	}
 
-		std::cout << "[Patches] All custom patches applied\n";
-	}
+	//	std::cout << "[Patches] All custom patches applied\n";
+	//}
 
-	if (nAutoDatabank)
-	{
-		initPvListContainerHook();
-	}
+	//if (nAutoDatabank)
+	//{
+	//	initPvListContainerHook();
+	//}
 }
 
 

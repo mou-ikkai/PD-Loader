@@ -19,12 +19,22 @@ namespace TLAC::Components
 	public:
 		static TouchSliderEmulator* LatestInstance;
 
+		Input::Binding* RawSlide0;
+		Input::Binding* RawSlide1;
+		Input::Binding* RawSlide2;
+		Input::Binding* RawSlide3;
+		Input::Binding* RawSlide4;
+		Input::Binding* RawSlide5;
+		Input::Binding* RawSlide6;
+		Input::Binding* RawSlide7;
+
 		Input::Binding* LeftSideSlideLeft;
 		Input::Binding* LeftSideSlideRight;
 
 		Input::Binding* RightSideSlideLeft;
 		Input::Binding* RightSideSlideRight;
 
+		bool useKbdSlider;
 		bool usePs4OfficialSlider;
 
 		bool enableInMenus;
@@ -57,6 +67,9 @@ namespace TLAC::Components
 		ContactPoint ContactPoints[CONTACT_POINTS];
 
 		void EmulateSliderInput(Input::Binding *leftBinding, Input::Binding *rightBinding, ContactPoint &contactPoint, float start, float end);
+		void EmulateUsingKbd();
+		void ApplySectionPressure(int section, bool sensor1, bool sensor2);
+		void ApplySensorValue(int point, bool contact, int sections);
 		void ApplyContactPoint(ContactPoint &contactPoint, int section);
 		void ApplyBitfieldState(uint32_t state);
 	};

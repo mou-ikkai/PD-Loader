@@ -138,6 +138,7 @@
     <ClInclude Include="FileSystem\TextFile.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="Input\Bindings\Binding.h" />
+    <ClInclude Include="Input\Bindings\DivaProBinding.h" />
     <ClInclude Include="Input\Bindings\Ds4Binding.h" />
     <ClInclude Include="Input\Bindings\DVLBinding.h" />
     <ClInclude Include="Input\Bindings\GuBinding.h" />
@@ -158,6 +159,9 @@
     <ClInclude Include="Input\Divaller\Divaller.h" />
     <ClInclude Include="Input\Divaller\DivallerButton.h" />
     <ClInclude Include="Input\Divaller\DivallerState.h" />
+    <ClInclude Include="Input\DivaPro\DivaPro.h" />
+    <ClInclude Include="Input\DivaPro\DivaProButton.h" />
+    <ClInclude Include="Input\DivaPro\DivaProState.h" />
     <ClInclude Include="Input\IInputDevice.h" />
     <ClInclude Include="Input\Keyboard\Keyboard.h" />
     <ClInclude Include="Input\Keyboard\KeyboardState.h" />
@@ -200,6 +204,7 @@
     <ClCompile Include="FileSystem\TextFile.cpp" />
     <ClCompile Include="framework.cpp" />
     <ClCompile Include="Input\Bindings\Binding.cpp" />
+    <ClCompile Include="Input\Bindings\DivaProBinding.cpp" />
     <ClCompile Include="Input\Bindings\Ds4Binding.cpp" />
     <ClCompile Include="Input\Bindings\DVLBinding.cpp" />
     <ClCompile Include="Input\Bindings\GuBinding.cpp" />
@@ -215,6 +220,7 @@
     <ClCompile Include="Input\DirectInput\GenericUsb\GenericUsbInput.cpp" />
     <ClCompile Include="Input\DirectInput\GenericUsb\GuState.cpp" />
     <ClCompile Include="Input\Divaller\Divaller.cpp" />
+    <ClCompile Include="Input\DivaPro\DivaPro.cpp" />
     <ClCompile Include="Input\Keyboard\Keyboard.cpp" />
     <ClCompile Include="Input\Keyboard\KeyboardState.cpp" />
     <ClCompile Include="Input\KeyConfig\Config.cpp" />

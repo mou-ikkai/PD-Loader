@@ -9,6 +9,7 @@
 #include "../../Input/Bindings/MouseBinding.h"
 #include "../../Input/Bindings/Ds4Binding.h"
 #include "../../Input/Bindings/DVLBinding.h"
+#include "../../Input/Bindings/DivaProBinding.h"
 #include "../../Input/KeyConfig/Config.h"
 #include "../../Utilities/Operations.h"
 #include "../../Utilities/EnumBitwiseOperations.h"
@@ -117,6 +118,15 @@ namespace TLAC::Components
 		ShikakuBinding->AddBinding(new DivallerBinding(DivallerButton::DVL_SQUARE));
 		BatsuBinding->AddBinding(new DivallerBinding(DivallerButton::DVL_CROSS));
 		MaruBinding->AddBinding(new DivallerBinding(DivallerButton::DVL_CIRCLE));
+
+		TestBinding->AddBinding(new DivaProBinding(DivaProButton::DVP_R3));
+		ServiceBinding->AddBinding(new DivaProBinding(DivaProButton::DVP_L3));
+		CoinBinding->AddBinding(new DivaProBinding(DivaProButton::DVP_SHARE));
+		StartBinding->AddBinding(new DivaProBinding(DivaProButton::DVP_HOME));
+		SankakuBinding->AddBinding(new DivaProBinding(DivaProButton::DVP_TRIANGLE));
+		ShikakuBinding->AddBinding(new DivaProBinding(DivaProButton::DVP_SQUARE));
+		BatsuBinding->AddBinding(new DivaProBinding(DivaProButton::DVP_CROSS));
+		MaruBinding->AddBinding(new DivaProBinding(DivaProButton::DVP_CIRCLE));
 	}
 
 	void InputEmulator::Update()

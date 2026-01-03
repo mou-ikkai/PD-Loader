@@ -8,6 +8,7 @@
 #include "../../Input/KeyConfig/Config.h"
 #include "../../Input/DirectInput/Ds4/DualShock4.h"
 #include "../../Input/Divaller/Divaller.h"
+#include "../../Input/DivaPro/DivaPro.h"
 #include "../../FileSystem/ConfigFile.h"
 #include "../../Utilities/Math.h"
 #include <algorithm>
@@ -50,6 +51,15 @@ namespace TLAC::Components
 
 		touchSliderEmulatorIsEnabled = true;
 
+		RawSlide0 = new Binding();
+		RawSlide1 = new Binding();
+		RawSlide2 = new Binding();
+		RawSlide3 = new Binding();
+		RawSlide4 = new Binding();
+		RawSlide5 = new Binding();
+		RawSlide6 = new Binding();
+		RawSlide7 = new Binding();
+
 		LeftSideSlideLeft = new Binding();
 		LeftSideSlideRight = new Binding();
 
@@ -59,6 +69,7 @@ namespace TLAC::Components
 		FileSystem::ConfigFile configFile(framework::GetModuleDirectory(), KEY_CONFIG_FILE_NAME);
 		configFile.OpenRead();
 
+		useKbdSlider = configFile.GetBooleanValue("kbd_slider");
 		usePs4OfficialSlider = configFile.GetBooleanValue("ps4_official_slider");
 		enableInMenus = configFile.GetBooleanValue("slider_in_menus");
 
@@ -69,6 +80,25 @@ namespace TLAC::Components
 				DualShock4::rawMode = true; // set raw mode for future instances if no current instance
 			else
 				ds4->SetRawMode(true); // if is a current instance, set raw mode on it (also sets for future instances)
+		}
+		else if (useKbdSlider)
+		{
+			DualShock4* ds4 = DualShock4::GetInstance();
+			if (ds4 == nullptr)
+				DualShock4::rawMode = false; // set raw mode for future instances if no current instance
+			else
+				ds4->SetRawMode(false); // if is a current instance, set raw mode on it (also sets for future instances)
+
+			//printf("[TLAC]raw bind\n");
+			Config::BindConfigKeys(configFile.ConfigMap, "RAW_SLIDE_0", *RawSlide0, { "1" });
+			Config::BindConfigKeys(configFile.ConfigMap, "RAW_SLIDE_1", *RawSlide1, { "2" });
+			Config::BindConfigKeys(configFile.ConfigMap, "RAW_SLIDE_2", *RawSlide2, { "3" });
+			Config::BindConfigKeys(configFile.ConfigMap, "RAW_SLIDE_3", *RawSlide3, { "4" });
+			Config::BindConfigKeys(configFile.ConfigMap, "RAW_SLIDE_4", *RawSlide4, { "5" });
+			Config::BindConfigKeys(configFile.ConfigMap, "RAW_SLIDE_5", *RawSlide5, { "6" });
+			Config::BindConfigKeys(configFile.ConfigMap, "RAW_SLIDE_6", *RawSlide6, { "7" });
+			Config::BindConfigKeys(configFile.ConfigMap, "RAW_SLIDE_7", *RawSlide7, { "8" });
+			//printf("[TLAC]raw bind end\n");
 		}
 		else
 		{
@@ -104,6 +134,16 @@ namespace TLAC::Components
 		if (Input::Divaller::GetInstance() != nullptr)
 		{
 			ApplyBitfieldState(Input::Divaller::GetInstance()->GetSlider());
+		}
+		else if (Input::DivaPro::GetInstance() != nullptr)
+		{
+			ApplyBitfieldState(Input::DivaPro::GetInstance()->GetSlider());
+		}
+		else if (useKbdSlider) {
+			//printf("[TLAC]emulate\n");
+			//sliderState->ResetSensors(TouchSliderState::SENSOR_SET_MODE_SECTIONS);
+			EmulateUsingKbd();
+			//printf("[TLAC]emulate finish\n");
 		}
 		else if (usePs4OfficialSlider)
 		{
@@ -145,7 +185,7 @@ namespace TLAC::Components
 
 	void TouchSliderEmulator::OnFocusLost()
 	{
-		if (usePs4OfficialSlider || Input::Divaller::GetInstance() != nullptr)
+		if (usePs4OfficialSlider || useKbdSlider || Input::Divaller::GetInstance() != nullptr || Input::DivaPro::GetInstance() != nullptr)
 			sliderState->ResetSensors(TouchSliderState::SENSOR_SET_MODE_RAW);
 		else
 			sliderState->ResetSensors(TouchSliderState::SENSOR_SET_MODE_SECTIONS);
@@ -175,6 +215,49 @@ namespace TLAC::Components
 			contactPoint.Position = (start + end) / 2.0f;
 
 		contactPoint.InContact = leftDown || rightDown;
+	}
+
+	void TouchSliderEmulator::EmulateUsingKbd()
+	{
+		int s = 4;
+		//printf("[TLAC]emulate val\n");
+		ApplySensorValue(0, RawSlide0->GetDownCount() > 0, s);
+		ApplySensorValue(1, RawSlide1->GetDownCount() > 0, s);
+		ApplySensorValue(2, RawSlide2->GetDownCount() > 0, s);
+		ApplySensorValue(3, RawSlide3->GetDownCount() > 0, s);
+		ApplySensorValue(4, RawSlide4->GetDownCount() > 0, s);
+		ApplySensorValue(5, RawSlide5->GetDownCount() > 0, s);
+		ApplySensorValue(6, RawSlide6->GetDownCount() > 0, s);
+		ApplySensorValue(7, RawSlide7->GetDownCount() > 0, s);
+
+		// TODO really bad
+		//printf("[TLAC]emulate pressure\n");
+		ApplySectionPressure(0, RawSlide0->GetDownCount() > 0, RawSlide1->GetDownCount() > 0);
+		ApplySectionPressure(1, RawSlide2->GetDownCount() > 0, RawSlide3->GetDownCount() > 0);
+		ApplySectionPressure(2, RawSlide4->GetDownCount() > 0, RawSlide5->GetDownCount() > 0);
+		ApplySectionPressure(3, RawSlide6->GetDownCount() > 0, RawSlide7->GetDownCount() > 0);
+		//printf("[TLAC]emulate finish\n");
+	}
+
+	void TouchSliderEmulator::ApplySectionPressure(int section, bool sensor1, bool sensor2)
+	{
+		// TODO THIS IS ASS
+		//printf("[TLAC]Slide section %d %d %d\n", section, sensor1, sensor2);
+		float pos = 0.0f;
+		if (sensor1 && sensor2) pos = 0.5f;
+		else if (sensor1) pos = 0.0f;
+		else if (sensor2) pos = 1.0f;
+		sliderState->SectionTouched[section] = sensor1 || sensor2;
+		sliderState->SectionPositions[section] = pos;
+	}
+
+	void TouchSliderEmulator::ApplySensorValue(int point, bool contact, int sections)
+	{
+		int start = sections * point;
+		for (int section = start; section < start + sections; section++) {
+			//printf("[TLAC]Slide sensor %d: %d\n", section, contact);
+			sliderState->SetSensor(section, contact ? FULL_PRESSURE : NO_PRESSURE, TouchSliderState::SENSOR_SET_MODE_RAW);
+		}
 	}
 
 	void TouchSliderEmulator::ApplyContactPoint(ContactPoint& contactPoint, int section)

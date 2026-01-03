@@ -225,6 +225,18 @@
     <ClInclude Include="Input\Bindings\DVLBinding.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Input\DivaPro\DivaPro.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Input\DivaPro\DivaProButton.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Input\DivaPro\DivaProState.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Input\Bindings\DivaProBinding.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="dllmain.cpp">
@@ -378,6 +390,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Input\Bindings\DVLBinding.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Input\DivaPro\DivaPro.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Input\Bindings\DivaProBinding.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
