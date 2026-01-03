@@ -6,6 +6,7 @@
 #include <initguid.h>
 #include <usbiodef.h>
 #include <winusb.h>
+#include <thread>
 
 namespace TLAC::Input
 {
@@ -47,6 +48,12 @@ namespace TLAC::Input
 		int *buttonLed = reinterpret_cast<int *>(0x14119b950);
 		uint64_t *partionLed = reinterpret_cast<uint64_t *>(*(uint64_t *)0x140eda330 + 0xc9);
 		uint64_t *sliderLedInit = reinterpret_cast<uint64_t *>((uint64_t *)0x14cc5dea8);
+		bool hasLedData = false;
 		UCHAR *sliderLedData = nullptr;
+		std::thread writerThread;
+		std::thread readerThread;
+		DivaProState pendingState;
+		void ReaderThread();
+		void WriterThread();
 	};
 }

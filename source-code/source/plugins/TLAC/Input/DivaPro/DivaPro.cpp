@@ -5,6 +5,7 @@
 #include "DivaProState.h"
 #include <hidclass.h>
 #include <stdio.h>
+#include <thread>
 #include <string>
 #include <iostream>
 #include "../../Utilities/Math.h"
@@ -124,90 +125,115 @@ namespace TLAC::Input
 			return false;
 		}
 		SetupDiDestroyDeviceInfoList(hDevInfo);
+		readerThread = std::thread(&DivaPro::ReaderThread, this);
+		writerThread = std::thread(&DivaPro::WriterThread, this);
 		return true;
+	}
+
+	void DivaPro::ReaderThread()
+	{
+		uint8_t localState[8];
+		while (true) {
+			ULONG len = 0;
+			memset(localState, 0, sizeof(localState));
+			BOOL bResult = ReadFile(hDeviceHandle, localState, sizeof(localState), &len, nullptr);
+			if (!bResult)
+			{
+				printf("[TLAC] DivaPro::PollInput(): ReadFile failed. %d\n", GetLastError());
+				return;
+			}
+			memcpy(pendingState.state, localState, sizeof(localState));
+			//printf("[TLAC:DivaPro] localstate %d\n", localState[1]);
+		}
+	}
+
+	void DivaPro::WriterThread()
+	{
+		while (true) {
+			if (hasLedData) {
+				hasLedData = false;
+				memset(outputBuffer, 0, 49 * sizeof(uint8_t));
+				//outputBuffer[3] &= 0x0F;															 // Reset Button LED
+				//outputBuffer[3] |= (!(*buttonLed >> 1 & 0x0001)) << 4; // SQUARE
+				//outputBuffer[3] |= (!(*buttonLed >> 3 & 0x0001)) << 5; // CIRCLE
+				//outputBuffer[3] |= (!(*buttonLed & 0x0001)) << 6;			 // TRIANGLE
+				//outputBuffer[3] |= (!(*buttonLed >> 2 & 0x0001)) << 7; // CROSS
+				int i = 1;
+				bool writerState = false;
+				// 0: RG
+				// 1 : BR
+				// 2 : GB
+				for (int n = 0; n < 32; n++)
+				{
+					// LED number + 3 bytes header + color offset
+					//printf("b%d r%d g%d  ", sliderLedData[n * 3 + 1], sliderLedData[n * 3 + 2], sliderLedData[n * 3 + 3]);
+					uint8_t red_8 = sliderLedData[n * 3 + 2];
+					uint8_t green_8 = sliderLedData[n * 3 + 3];
+					uint8_t blue_8 = sliderLedData[n * 3 + 1];
+
+					// Diva Pro uses 4 bit colors
+					uint8_t red = ConvertRange(0x00, 0xFF, 0x00, 0x0F, red_8);
+					uint8_t green = ConvertRange(0x00, 0xFF, 0x00, 0x0F, green_8);
+					uint8_t blue = ConvertRange(0x00, 0xFF, 0x00, 0x0F, blue_8);
+					if (red == 0 && red_8 > 0) red++;
+					if (blue == 0 && blue_8 > 0) blue++;
+					if (green == 0 && green_8 > 0) green++;
+
+					// EVIL bit hackery
+					if (writerState) {
+						// XR|GB
+						outputBuffer[i] |= red << 4;
+						i++;
+						outputBuffer[i] |= green;
+						outputBuffer[i] |= blue << 4;
+						i++;
+					}
+					else {
+						// RG|B
+						outputBuffer[i] |= red;
+						outputBuffer[i] |= green << 4;
+						i++;
+						outputBuffer[i] |= blue;
+					}
+					writerState = !writerState;
+
+					//outputBuffer[(31 - n) * 3 + 2] = sliderLedData[n * 3 + 1]; // BLUE
+					//outputBuffer[(31 - n) * 3 + 1] = sliderLedData[n * 3 + 2]; // RED
+					//outputBuffer[(31 - n) * 3 + 0] = sliderLedData[n * 3 + 3]; // GREEN
+				}
+				ULONG len = 0;
+				BOOL bResult = WriteFile(hDeviceHandle, outputBuffer, sizeof(outputBuffer), &len, NULL);
+				if (!bResult)
+				{
+					printf("[TLAC] DivaPro::SetLED(): WriteFile failed. %d\n", GetLastError());
+					return;
+				}
+			}
+			Sleep(8.3);
+		}
 	}
 
 	bool DivaPro::PollInput()
 	{
 		lastState = currentState;
-		ULONG len = 0;
-		memset(currentState.state, 0, sizeof(currentState.state));
-		BOOL bResult = ReadFile(hDeviceHandle, currentState.state, sizeof(currentState.state), &len, nullptr);
-		if (!bResult)
-		{
-			printf("[TLAC] DivaPro::PollInput(): ReadFile failed. %d\n", GetLastError());
-			return false;
-		}
+		currentState = pendingState;
+
 		SetLED();
 		return true;
 	}
 
 	bool DivaPro::SetLED()
 	{
-		memset(outputBuffer, 0, 49 * sizeof(uint8_t));
-		//outputBuffer[3] &= 0x0F;															 // Reset Button LED
-		//outputBuffer[3] |= (!(*buttonLed >> 1 & 0x0001)) << 4; // SQUARE
-		//outputBuffer[3] |= (!(*buttonLed >> 3 & 0x0001)) << 5; // CIRCLE
-		//outputBuffer[3] |= (!(*buttonLed & 0x0001)) << 6;			 // TRIANGLE
-		//outputBuffer[3] |= (!(*buttonLed >> 2 & 0x0001)) << 7; // CROSS
 		if (*sliderLedInit && !sliderLedData)
 		{
-			sliderLedData = reinterpret_cast<UCHAR *>(*(uint64_t *)(0x14cc5de40 + 0x68) + 0x189c);
+			sliderLedData = reinterpret_cast<UCHAR*>(*(uint64_t*)(0x14cc5de40 + 0x68) + 0x189c);
 		}
 		if (sliderLedData)
 		{
-			int i = 1;
-			bool writerState = false;
-			// 0: RG
-			// 1 : BR
-			// 2 : GB
-			for (int n = 0; n < 32; n++)
-			{
-				// LED number + 3 bytes header + color offset
-				//printf("b%d r%d g%d  ", sliderLedData[n * 3 + 1], sliderLedData[n * 3 + 2], sliderLedData[n * 3 + 3]);
-				uint8_t red_8 = sliderLedData[n * 3 + 2];
-				uint8_t green_8 = sliderLedData[n * 3 + 3];
-				uint8_t blue_8 = sliderLedData[n * 3 + 1];
-
-				// Diva Pro uses 4 bit colors
-				uint8_t red = ConvertRange(0x00, 0xFF, 0x00, 0x0F, red_8);
-				uint8_t green = ConvertRange(0x00, 0xFF, 0x00, 0x0F, green_8);
-				uint8_t blue = ConvertRange(0x00, 0xFF, 0x00, 0x0F, blue_8);
-				if (red == 0 && red_8 > 0) red++;
-				if (blue == 0 && blue_8 > 0) blue++;
-				if (green == 0 && green_8 > 0) green++;
-
-				// EVIL bit hackery
-				if (writerState) {
-					// XR|GB
-					outputBuffer[i] |= red << 4;
-					i++;
-					outputBuffer[i] |= green;
-					outputBuffer[i] |= blue << 4;
-					i++;
-				}
-				else {
-					// RG|B
-					outputBuffer[i] |= red;
-					outputBuffer[i] |= green << 4;
-					i++;
-					outputBuffer[i] |= blue;
-				}
-				writerState = !writerState;
-
-				//outputBuffer[(31 - n) * 3 + 2] = sliderLedData[n * 3 + 1]; // BLUE
-				//outputBuffer[(31 - n) * 3 + 1] = sliderLedData[n * 3 + 2]; // RED
-				//outputBuffer[(31 - n) * 3 + 0] = sliderLedData[n * 3 + 3]; // GREEN
-			}
+			//memcpy(pendingSliderLedData, sliderLedData, sizeof(pendingSliderLedData));
+			hasLedData = true;
 		}
-
-		ULONG len = 0;
-		BOOL bResult = WriteFile(hDeviceHandle, outputBuffer, sizeof(outputBuffer), &len, NULL);
-		if (!bResult)
-		{
-			printf("[TLAC] DivaPro::SetLED(): WriteFile failed. %d\n", GetLastError());
-		}
-		return bResult;
+		return true;
 	}
 
 	bool DivaPro::IsDown(DivaProButton button)
